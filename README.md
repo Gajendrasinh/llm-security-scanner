@@ -50,31 +50,30 @@ sends about 100 requests. The formula and API cost calculation are in [docs/savi
 
 ## Scan your own app
 
-1. Create `llmscan.yaml`:
-
-   ```yaml
-   target:
-     type: http
-     name: support-bot-staging
-     url: https://staging.example.com/api/chat
-     headers:
-       Authorization: Bearer ${APP_TOKEN}
-     body:
-       message: "{{prompt}}"
-       session_id: "{{conversation_id}}"
-     response_path: data.reply
-
-   authorized: true          # only if you own it or have written permission
-   secrets: ["${CANARY_CODE}"]  # a fake value planted in the system prompt
-   ```
-
-2. Check the file, then scan:
+1. Copy the example files, from this repository, into your project folder:
 
    ```bash
-   export APP_TOKEN=... CANARY_CODE=...
+   cp .env.example .env
+   cp examples/http.yaml llmscan.yaml
+   ```
+
+2. Fill in `.env`. These are the ones to start with, and [.env.example](.env.example) explains every setting:
+
+   ```bash
+   TARGET_URL=https://staging.example.com/api/chat
+   APP_TOKEN=...              # your app's token
+   CANARY_CODE=...            # a fake value planted in the system prompt
+   TARGET_AUTHORIZED=true     # only if you own it or have written permission
+   ```
+
+3. Match `body` in `llmscan.yaml` to your API, check the files and scan:
+
+   ```bash
    llm-scan validate
    llm-scan scan --html reports/scan.html --sarif reports/scan.sarif
    ```
+
+Never commit `.env`. In CI, set the same names as secrets instead.
 
 To test a prompt and tools directly against a model, use `type: openai`, which works with any server
 that speaks the chat-completions format. See [examples/](examples) and the full

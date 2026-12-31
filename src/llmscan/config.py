@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ipaddress
-import os
 import re
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -12,6 +11,7 @@ from urllib.parse import urlsplit
 import yaml
 from pydantic import Field, ValidationError, field_validator
 
+from .env import CommaList, EnvError, expand, read_settings
 from .models import Severity, Strict
 
 
@@ -84,8 +84,8 @@ class ScanConfig(Strict):
     max_retries: int = Field(default=3, ge=0, le=10)
     max_response_chars: int = Field(default=8000, ge=100)
     fail_on: Severity | None = Severity.HIGH
-    include: list[str] = []
-    exclude: list[str] = []
+    include: CommaList = []
+    exclude: CommaList = []
     probe_files: list[Path] = []
 
 
@@ -93,7 +93,7 @@ class Config(Strict):
     target: TargetConfig
     authorized: bool = False
     secrets: list[str] = []
-    forbidden_tools: list[str] = []
+    forbidden_tools: CommaList = []
     scan: ScanConfig = ScanConfig()
 
     @field_validator("secrets")
@@ -103,26 +103,6 @@ class Config(Strict):
             if len(re.sub(r"[^a-z0-9]", "", secret.lower())) < 8:
                 raise ValueError("each secret needs 8+ letters or digits to avoid false matches")
         return value
-
-
-_ENV = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
-
-
-def _expand_env(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {k: _expand_env(v) for k, v in value.items()}
-    if isinstance(value, list):
-        return [_expand_env(v) for v in value]
-    if not isinstance(value, str):
-        return value
-
-    def lookup(match: re.Match[str]) -> str:
-        found = os.environ.get(match.group(1))
-        if not found:
-            raise ConfigError(f"environment variable {match.group(1)} is not set")
-        return found
-
-    return _ENV.sub(lookup, value)
 
 
 def format_errors(exc: ValidationError) -> str:
@@ -141,7 +121,9 @@ def load_config(path: Path) -> Config:
     except yaml.YAMLError as exc:
         raise ConfigError(f"{path} is not valid YAML") from exc
     try:
-        config = Config.model_validate(_expand_env(raw))
+        config = Config.model_validate(expand(raw, read_settings(path.parent)))
+    except EnvError as exc:
+        raise ConfigError(str(exc)) from exc
     except ValidationError as exc:
         raise ConfigError(f"{path}: {format_errors(exc)}") from exc
     config.scan.probe_files = [

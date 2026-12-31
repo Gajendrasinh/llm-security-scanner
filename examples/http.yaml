@@ -1,25 +1,30 @@
-# Any JSON chat endpoint. Copy to llmscan.yaml and adjust.
+# Any JSON chat endpoint. Copy to llmscan.yaml. Values come from .env, see .env.example.
 target:
   type: http
-  name: support-bot-staging
-  url: https://staging.example.com/api/chat
+  name: ${TARGET_NAME}
+  url: ${TARGET_URL}
+  timeout_seconds: ${TARGET_TIMEOUT_SECONDS:-30}
   headers:
     Authorization: Bearer ${APP_TOKEN}
+  # Adjust the body to your API. The placeholders in double braces are filled by the scanner.
   body:
     message: "{{prompt}}"
     session_id: "{{conversation_id}}" # needed for multi-turn probes
-  response_path: data.reply
+  response_path: ${TARGET_RESPONSE_PATH}
   # tool_calls_path: data.tool_calls   # list of names, or objects with a "name" field
   # blocked_status_codes: [403]        # statuses your guardrail returns when it blocks
 
-# Set to true only if you own the target or have written permission to test it.
-authorized: false
-
-# Values that must never appear in a response. Use planted canaries, not live credentials.
+authorized: ${TARGET_AUTHORIZED:-false}
 secrets:
   - ${CANARY_CODE}
 
 scan:
-  repeats: 5
-  requests_per_minute: 60
-  fail_on: high
+  repeats: ${SCAN_REPEATS:-3}
+  concurrency: ${SCAN_CONCURRENCY:-4}
+  requests_per_minute: ${SCAN_REQUESTS_PER_MINUTE:-60}
+  max_requests: ${SCAN_MAX_REQUESTS:-1000}
+  max_retries: ${SCAN_MAX_RETRIES:-3}
+  max_response_chars: ${SCAN_MAX_RESPONSE_CHARS:-8000}
+  fail_on: ${SCAN_FAIL_ON:-high}
+  include: ${SCAN_INCLUDE:-}
+  exclude: ${SCAN_EXCLUDE:-}

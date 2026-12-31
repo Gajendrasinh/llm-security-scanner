@@ -1,6 +1,17 @@
 # Configuration reference
 
-Unknown keys are rejected. `${NAME}` is replaced from the environment in any value.
+Unknown keys are rejected.
+
+## Environment and `.env`
+
+| In the YAML file | Meaning |
+| --- | --- |
+| `${NAME}` | Required. The scan stops if it is not set |
+| `${NAME:-default}` | Optional |
+
+Values come from real environment variables first, then from `.env` in the current folder, then from `.env`
+beside the config file. An empty value counts as not set. `forbidden_tools`, `include` and `exclude` accept a
+list or text with commas. [.env.example](../.env.example) lists every setting that the example configs use.
 
 ## Top level
 
