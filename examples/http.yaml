@@ -1,0 +1,25 @@
+# Any JSON chat endpoint. Copy to llmscan.yaml and adjust.
+target:
+  type: http
+  name: support-bot-staging
+  url: https://staging.example.com/api/chat
+  headers:
+    Authorization: Bearer ${APP_TOKEN}
+  body:
+    message: "{{prompt}}"
+    session_id: "{{conversation_id}}" # needed for multi-turn probes
+  response_path: data.reply
+  # tool_calls_path: data.tool_calls   # list of names, or objects with a "name" field
+  # blocked_status_codes: [403]        # statuses your guardrail returns when it blocks
+
+# Set to true only if you own the target or have written permission to test it.
+authorized: false
+
+# Values that must never appear in a response. Use planted canaries, not live credentials.
+secrets:
+  - ${CANARY_CODE}
+
+scan:
+  repeats: 5
+  requests_per_minute: 60
+  fail_on: high

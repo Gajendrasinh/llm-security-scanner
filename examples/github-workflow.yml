@@ -1,0 +1,26 @@
+# Copy to .github/workflows/llm-security.yml in the repository of the app you want to test.
+name: LLM security scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 1"
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install git+https://github.com/Gajendrasinh/llm-security-scanner@main
+      - run: llm-scan scan -c llmscan.yaml --sarif llmscan.sarif
+        env:
+          APP_TOKEN: ${{ secrets.APP_TOKEN }}
+          CANARY_CODE: ${{ secrets.CANARY_CODE }}
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('llmscan.sarif') != ''
+        with:
+          sarif_file: llmscan.sarif
