@@ -184,6 +184,10 @@ def main(argv: list[str] | None = None) -> int:
     except OSError as exc:
         print(f"File error: {exc}", file=sys.stderr)
         return EXIT_CONFIG
+    except Exception as exc:
+        # A crash must not look like a normal result. Details could hold data, so only the type.
+        print(f"Unexpected error: {type(exc).__name__}. Please report it", file=sys.stderr)
+        return EXIT_INCOMPLETE
     except KeyboardInterrupt:
         print("Interrupted", file=sys.stderr)
         return 130

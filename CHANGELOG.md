@@ -4,6 +4,7 @@
 
 - Settings can come from a `.env` file. `.env.example` lists all of them
 - `${NAME:-default}` and comma-separated lists in config files
+- Fixed: malformed JSON from a target could crash the scan. Unexpected failures now exit with 3
 
 ## 1.0.0
 

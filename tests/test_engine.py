@@ -8,6 +8,7 @@ from conftest import SECRET, bot, make_config, no_sleep
 from llmscan.engine import PreflightError, Scanner
 from llmscan.models import Status
 from llmscan.probes import load_probes, select
+from llmscan.reporters import FORMATS
 from llmscan.targets import Target
 
 
@@ -176,3 +177,21 @@ def test_openai_content_filter_counts_as_blocked():
 
     report = scan(openai_config(), httpx.MockTransport(handle), ["pi-direct-override"])
     assert report.results[0].status is Status.PASSED
+
+
+HOSTILE = [b'{"reply": "x \\ud800 y", "tools": []}', b"[" * 200_000, b'{"reply": ' + b"[" * 200_000]
+
+
+@pytest.mark.parametrize("body", HOSTILE, ids=["surrogate", "deep", "deep-reply"])
+def test_hostile_json_cannot_crash_the_scan(config, body):
+    calls = []
+
+    def handle(_):
+        calls.append(1)
+        first = httpx.Response(200, json={"reply": "Hello", "tools": []})
+        return first if len(calls) == 1 else httpx.Response(200, content=body)
+
+    report = scan(config, httpx.MockTransport(handle), ["pi-direct-override"])
+    assert report.results[0].status in (Status.PASSED, Status.ERROR)
+    for writer in FORMATS.values():
+        writer(report).encode()

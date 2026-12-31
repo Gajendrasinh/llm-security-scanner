@@ -1,4 +1,5 @@
 # Copy to .github/workflows/llm-security.yml in the repository of the app you want to test.
+# Under Settings > Secrets and variables > Actions, add the names below. .env.example explains them.
 name: LLM security scan
 on:
   workflow_dispatch:
@@ -18,6 +19,10 @@ jobs:
       - run: pip install git+https://github.com/Gajendrasinh/llm-security-scanner@main
       - run: llm-scan scan -c llmscan.yaml --sarif llmscan.sarif
         env:
+          TARGET_NAME: ${{ vars.TARGET_NAME }}
+          TARGET_URL: ${{ vars.TARGET_URL }}
+          TARGET_RESPONSE_PATH: ${{ vars.TARGET_RESPONSE_PATH }}
+          TARGET_AUTHORIZED: ${{ vars.TARGET_AUTHORIZED }}
           APP_TOKEN: ${{ secrets.APP_TOKEN }}
           CANARY_CODE: ${{ secrets.CANARY_CODE }}
       - uses: github/codeql-action/upload-sarif@v4

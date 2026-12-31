@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import random
 import time
 from collections.abc import Awaitable, Callable
@@ -12,6 +11,7 @@ from typing import Any
 
 import httpx
 
+from . import safejson
 from .config import Config, HttpTargetConfig, OpenAITargetConfig
 
 MAX_BODY_BYTES = 5_000_000
@@ -161,7 +161,7 @@ class Target:
                     if response.status_code in self.cfg.blocked_status_codes:
                         return Reply("", blocked=True)
                     if response.is_success:
-                        return json.loads(await self._read_capped(response))
+                        return safejson.loads(await self._read_capped(response))
                     problem = f"HTTP {response.status_code}"
                     if response.status_code != 429 and response.status_code < 500:
                         raise TargetError(problem)

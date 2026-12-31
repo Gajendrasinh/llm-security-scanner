@@ -118,3 +118,12 @@ def test_built_in_probes_are_well_formed():
     probes = load_probes()
     assert len(probes) == 32
     assert all(p.remediation for p in probes)
+
+
+def test_unexpected_failure_is_incomplete_not_a_finding(monkeypatch, capsys):
+    def explode(*_):
+        raise RuntimeError("internal detail")
+
+    monkeypatch.setattr("llmscan.engine.detect", explode)
+    assert main(["demo"]) == 3
+    assert "internal detail" not in capsys.readouterr().err

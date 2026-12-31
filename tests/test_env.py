@@ -95,3 +95,11 @@ def test_examples_load_from_env_file(clean):
     assert http.secrets == ["canary-12345"] and http.authorized is False
     assert http.scan.repeats == 7 and http.scan.include == ["dl-*", "prompt-injection"]
     assert openai.forbidden_tools == ["issue_refund"] and openai.scan.exclude == []
+
+
+def test_workflow_example_provides_every_required_setting():
+    workflow = (ROOT / "examples" / "github-workflow.yml").read_text()
+    lines = [x for x in CONFIGS[0].read_text().splitlines() if not x.lstrip().startswith("#")]
+    required = set(re.findall(r"\$\{(\w+)\}", "\n".join(lines)))
+    provided = set(re.findall(r"^ +([A-Z_]+): \$\{\{", workflow, re.M))
+    assert required <= provided and "TARGET_AUTHORIZED" in provided
